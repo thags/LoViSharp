@@ -4,7 +4,7 @@ namespace LoviSharp;
 
 public class Configuration
 {
-    private Settings config;
+    private readonly Settings _config;
 
     public Configuration(string path = "")
     {
@@ -14,17 +14,24 @@ public class Configuration
             path = Path.Combine(path, "settings.json");
         }
         
-        config = GetConfiguration(path);
+        _config = GetConfiguration(path);
     }
     
     private static Settings GetConfiguration(string path)
     {
-        return JsonFileReader.Read<Settings>(path);
+        var contents = File.ReadAllText(path);
+        var settings = JsonConvert.DeserializeObject<Settings>(contents);
+        if (settings == null)
+        {
+            throw new FileNotFoundException($"Settings file at {path} not found");
+        }
+        
+        return settings;
     }
 
     public string? GetPathFromHotkey(char key)
     {
-        var matchingConfig = config.Folders.FirstOrDefault(f => f.Hotkey == key.ToString());
+        var matchingConfig = _config.Folders.FirstOrDefault(f => f.Hotkey == key.ToString());
         return matchingConfig == null ? "" : matchingConfig.Filepath;
     }
 }
