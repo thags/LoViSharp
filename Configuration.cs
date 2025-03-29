@@ -4,11 +4,28 @@ namespace LoviSharp;
 
 public class Configuration
 {
-    public static Settings GetConfiguration()
+    private Settings config;
+
+    public Configuration(string path = "")
     {
-        var currentPath = Directory.GetCurrentDirectory();
-        var settingsFile = Path.Combine(currentPath, "settings.json");
-        return JsonFileReader.Read<Settings>(settingsFile);
+        if (string.IsNullOrEmpty(path))
+        {
+            var currentDir = Directory.GetCurrentDirectory();
+            path = Path.Combine(path, "settings.json");
+        }
+        
+        config = GetConfiguration(path);
+    }
+    
+    private static Settings GetConfiguration(string path)
+    {
+        return JsonFileReader.Read<Settings>(path);
+    }
+
+    public string? GetPathFromHotkey(char key)
+    {
+        var matchingConfig = config.Folders.FirstOrDefault(f => f.Hotkey == key.ToString());
+        return matchingConfig == null ? "" : matchingConfig.Filepath;
     }
 }
 

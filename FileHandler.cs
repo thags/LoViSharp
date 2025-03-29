@@ -2,24 +2,46 @@ using System.Text;
 
 namespace LoviSharp;
 
-public static class FileHandler
+public class FileHandler
 {
-    public static string ReadTail(string filename)
+    private string _currentFilePath;
+    private string _currentFileContents;
+
+    public void ChangeFile(string folder)
     {
+        if (folder == _currentFilePath
+            )
+            return;
+        
+        _currentFilePath = folder;
+        _currentFileContents = "";
+    }
+
+    public string Read(out bool fileFullyRefreshed)
+    {
+        fileFullyRefreshed = false;
+        if (string.IsNullOrEmpty(_currentFilePath))
+        {
+            return "";
+        }
+        
         try
         {
-            using (FileStream fs = File.Open(filename, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+            if (string.IsNullOrEmpty(_currentFileContents))
             {
-                // Seek 1024 bytes from the end of the file
-                fs.Seek(-1024, SeekOrigin.End);
-                // read 1024 bytes
-                byte[] bytes = new byte[1024];
-                fs.Read(bytes, 0, 1024);
-                // Convert bytes to string
-                string s = Encoding.Default.GetString(bytes);
-                // and output to console
-                return s;
+                _currentFileContents = ReadFullFile();
+                fileFullyRefreshed = true;
+                return _currentFileContents;
             }
+
+            if (DeletionFromFileDetected())
+            {
+                fileFullyRefreshed = true;
+                _currentFileContents = ReadFullFile();
+                return _currentFileContents;
+            }
+            
+            return ReadTail();
         }
         catch (Exception ex)
         {
@@ -27,11 +49,31 @@ public static class FileHandler
         }
     }
 
-    public static string ReadFile(string filename)
+    private bool DeletionFromFileDetected()
+    {
+        using FileStream fs = File.Open(_currentFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        if (fs.Length < _currentFileContents.Length)
+            return true;
+        
+        return false;
+    }
+    
+    private string ReadTail()
+    {
+        using FileStream fs = File.Open(_currentFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        fs.Seek(_currentFileContents.Length, SeekOrigin.Begin);
+        byte[] bytes = new byte[fs.Length - _currentFileContents.Length];
+        fs.ReadExactly(bytes);
+        string stringFromBytes = Encoding.Default.GetString(bytes);
+        _currentFileContents += stringFromBytes;
+        return stringFromBytes;
+    }
+
+    private string ReadFullFile()
     {
         try
         {
-            var contents = File.ReadAllText(filename);
+            var contents = File.ReadAllText(_currentFilePath);
             return contents;
         }
         catch (Exception ex)
@@ -39,5 +81,6 @@ public static class FileHandler
             return ex.Message;
         }
     }
+    
     
 }

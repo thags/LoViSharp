@@ -6,7 +6,7 @@ public static class JsonFileReader
 {
         public static T Read<T>(string filePath)
         {
-            var contents = FileHandler.ReadFile(filePath);
+            var contents = File.ReadAllText(filePath);
             return JsonConvert.DeserializeObject<T>(contents);;
         }
 }
