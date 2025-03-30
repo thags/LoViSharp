@@ -29,9 +29,15 @@ public class Configuration
         return settings;
     }
 
-    public string? GetPathFromHotkey(char key)
+    public string GetPathFromHotkey(char key)
     {
         var matchingConfig = _config.Folders.FirstOrDefault(f => f.Hotkey == key.ToString());
+        return matchingConfig == null ? "" : matchingConfig.Filepath;
+    }
+
+    public string GetPathFromName(string name)
+    {
+        var matchingConfig = _config.Folders.FirstOrDefault(f => f.Name == name);
         return matchingConfig == null ? "" : matchingConfig.Filepath;
     }
 }

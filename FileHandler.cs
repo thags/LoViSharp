@@ -6,41 +6,47 @@ public class FileHandler
 {
     private string _currentFilePath;
     private string _currentFileContents;
+    private int _xNewestFile = 0;
 
-    public void ChangeFile(string folder)
+    public void ChangeFile(string folder = "")
     {
-        if (folder == _currentFilePath
-            )
-            return;
+        if (string.IsNullOrEmpty(folder))
+        {
+            folder = Path.GetDirectoryName(_currentFilePath);
+        }
         
-        _currentFilePath = folder;
-        _currentFileContents = "";
+        var oldFile = _currentFilePath;
+        GetFileFromFolder(folder);
+        if (_currentFilePath != oldFile)
+            _currentFileContents = "";
+    }
+
+    public void IncrementXNewestFile(int x)
+    {
+        _xNewestFile += x;
+        if (_xNewestFile < 0)
+            _xNewestFile = 0;
+        ChangeFile();
     }
 
     public string Read(out bool fileFullyRefreshed)
     {
         fileFullyRefreshed = false;
-        if (string.IsNullOrEmpty(_currentFilePath))
+        if (string.IsNullOrEmpty(_currentFilePath) )
         {
             return "";
         }
         
         try
         {
-            if (string.IsNullOrEmpty(_currentFileContents))
+            if (string.IsNullOrEmpty(_currentFileContents)
+                || DeletionFromFileDetected())
             {
                 _currentFileContents = ReadFullFile();
                 fileFullyRefreshed = true;
                 return _currentFileContents;
             }
 
-            if (DeletionFromFileDetected())
-            {
-                fileFullyRefreshed = true;
-                _currentFileContents = ReadFullFile();
-                return _currentFileContents;
-            }
-            
             return ReadTail();
         }
         catch (Exception ex)
@@ -81,6 +87,13 @@ public class FileHandler
             return ex.Message;
         }
     }
-    
-    
+
+    private void GetFileFromFolder(string folder)
+    {
+        DirectoryInfo di = new DirectoryInfo(folder);
+        var maxFiles = di.GetFiles().Length - 1;
+        if (_xNewestFile > maxFiles) _xNewestFile = maxFiles;
+        var file = di.GetFiles().OrderByDescending(f => f.CreationTime).ToList()[_xNewestFile];
+        _currentFilePath = file.FullName;
+    }
 }
