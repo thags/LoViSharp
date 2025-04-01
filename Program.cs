@@ -15,7 +15,7 @@ internal static class Program
         var ct = new CancellationTokenSource();
         UserController con = new UserController(fileHandler, config, ct); 
 
-        //ConsoleKeyInfo keypress = new ConsoleKeyInfo();
+        Console.Clear();
 
         if (args.Length > 0)
         {
