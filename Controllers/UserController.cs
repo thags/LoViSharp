@@ -34,10 +34,10 @@ public class UserController
                         _ct.Cancel();
                         return;
                     case ConsoleKey.LeftArrow:
-                        _file.IncrementXNewestFile(-1);
+                        _file.IncrementXNewestFile(1);
                         return;
                     case ConsoleKey.RightArrow:
-                        _file.IncrementXNewestFile(1);
+                        _file.IncrementXNewestFile(-1);
                         return;
                     default:
                         var hotkeyFolder = _config.GetPathFromHotkey(keyPress.KeyChar);

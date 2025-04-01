@@ -59,6 +59,7 @@ public class FileController : IFileController
         {
             file.Refresh = true;
             _lastFileReadLength = 0;
+            _xNewestFile = 0;
         }
 
         fs.Seek(_lastFileReadLength, SeekOrigin.Begin);
