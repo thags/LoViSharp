@@ -11,8 +11,11 @@ public class FileController : IFileController
 {
     private string? _currentFilePath;
     private string? _lastFilePath;
+    private string? _currentFolder;
     private long _lastFileReadLength = 0;
     private int _xNewestFile = 0;
+    private FileInfo[]? _cachedFiles;
+    private DateTime _lastCacheUpdate;
 
     public void ChangeFile(string? folder = "")
     {
@@ -22,9 +25,10 @@ public class FileController : IFileController
         if (folder is null)
             throw new Exception($"Folder was null, and no valid path to {_currentFilePath} found.");
         
-        var newFile = GetFileFromFolder(folder);
+        var newFile = GetFileFromFolder(folder, _currentFolder != folder);
         if (!string.IsNullOrEmpty(newFile))
         {
+            _currentFolder = folder;
             _currentFilePath = newFile;
         }
     }
@@ -70,12 +74,17 @@ public class FileController : IFileController
         return file;
     }
     
-    private string GetFileFromFolder(string folder)
+    private string GetFileFromFolder(string folder, bool refreshCache)
     {
-        var di = new DirectoryInfo(folder);
-        var maxFiles = di.GetFiles().Length - 1;
-        if (_xNewestFile > maxFiles) _xNewestFile = maxFiles;
-        var file = di.GetFiles().OrderByDescending(f => f.CreationTime).ToList()[_xNewestFile];
+        if (_cachedFiles is null || refreshCache || _lastCacheUpdate.Subtract(DateTime.Now) > TimeSpan.FromMinutes(5))
+        {
+            var di = new DirectoryInfo(folder);
+            _cachedFiles = di.GetFiles().OrderByDescending(f => f.CreationTime).ToArray();
+            _lastCacheUpdate = DateTime.Now;
+        }
+        
+        if (_xNewestFile > _cachedFiles.Length - 1) _xNewestFile = _cachedFiles.Length - 1;
+        var file = _cachedFiles[_xNewestFile];
         return file.FullName;
     }
 }

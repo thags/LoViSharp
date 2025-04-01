@@ -1,3 +1,4 @@
+using System.Timers;
 using LoviSharp.Interfaces;
 
 namespace LoviSharp.Controllers;
@@ -7,6 +8,7 @@ public class UserController
     private readonly IFileController _file;
     private readonly CancellationTokenSource _ct;
     private readonly IConfigurationController _config;
+    private static System.Timers.Timer aTimer;
     
     public UserController(IFileController file, IConfigurationController config, CancellationTokenSource ct)
     {
@@ -17,35 +19,40 @@ public class UserController
 
     public void StartInputListenerLoop()
     {
-        _ = Task.Run(InputListener);
+        SetTimer();
     }
     
-    private async Task InputListener()
+    private void InputListener(object? source, ElapsedEventArgs e)
     {
-        do
-        {
             if (Console.KeyAvailable)
             {
                 var keyPress = Console.ReadKey(true);
                 switch (keyPress.Key)
                 {
                     case ConsoleKey.Q:
-                        await _ct.CancelAsync();
+                        aTimer.Enabled = false;
+                        _ct.Cancel();
                         return;
                     case ConsoleKey.LeftArrow:
                         _file.IncrementXNewestFile(-1);
-                        continue;
+                        return;
                     case ConsoleKey.RightArrow:
                         _file.IncrementXNewestFile(1);
-                        continue;
+                        return;
                     default:
                         var hotkeyFolder = _config.GetPathFromHotkey(keyPress.KeyChar);
-                        if (string.IsNullOrEmpty(hotkeyFolder)) continue;
+                        if (string.IsNullOrEmpty(hotkeyFolder)) return;
                         _file.ChangeFile(hotkeyFolder);
-                        continue;
+                        return;
                 }
             }
-            await Task.Delay(TimeSpan.FromSeconds(1));
-        } while (!_ct.IsCancellationRequested);
+    }
+   
+    private void SetTimer()
+    {
+        aTimer = new System.Timers.Timer(TimeSpan.FromMilliseconds(5));
+        aTimer.Elapsed += InputListener;
+        aTimer.AutoReset = true;
+        aTimer.Enabled = true;
     }
 }

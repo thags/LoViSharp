@@ -7,13 +7,13 @@ namespace LoviSharp;
 
 internal static class Program
 {
-    private static void Main(string[] args)
+    private static async Task Main(string[] args)
     {
         IConfigurationController config = new ConfigurationController();
         IFileController fileHandler = new FileController();
         IViewController view = new ViewController();
         var ct = new CancellationTokenSource();
-        UserController con = new UserController(fileHandler, config, ct); 
+        UserController con = new UserController(fileHandler, config, ct);
 
         Console.Clear();
 
@@ -23,11 +23,16 @@ internal static class Program
             fileHandler.ChangeFile(folder);
         }
 
+        con.StartInputListenerLoop();
+        
         do
         {
-            con.StartInputListenerLoop();
             var fileUpdate = fileHandler.Read();
             view.View(fileUpdate.Contents, fileUpdate.Refresh);
+            await Task.Delay(TimeSpan.FromMilliseconds(5));
         } while (!ct.IsCancellationRequested);
+        
+        Console.Clear();
+        Environment.Exit(0);
     }
 }

@@ -13,11 +13,11 @@ public class ConfigurationController : IConfigurationController
         if (string.IsNullOrEmpty(path))
         {
             var currentDir = AppDomain.CurrentDomain.BaseDirectory;
-            path = Path.Combine(path, "settings.json");
+            path = Path.Combine(currentDir, "settings.json");
         }
 
         if (!Path.Exists(path))
-            throw new Exception($"Settings at {path} does not exist");
+            throw new Exception($"settings.json at {path} does not exist");
         
         _config = GetConfiguration(path);
         
