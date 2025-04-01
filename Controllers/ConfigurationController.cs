@@ -12,7 +12,7 @@ public class ConfigurationController : IConfigurationController
     {
         if (string.IsNullOrEmpty(path))
         {
-            var currentDir = Directory.GetCurrentDirectory();
+            var currentDir = AppDomain.CurrentDomain.BaseDirectory;
             path = Path.Combine(path, "settings.json");
         }
 
