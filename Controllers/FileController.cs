@@ -1,7 +1,4 @@
-using System.Diagnostics;
-using System.Diagnostics.CodeAnalysis;
 using System.Text;
-using System.Threading.Channels;
 using LoviSharp.DTOs;
 using LoviSharp.Interfaces;
 
@@ -24,7 +21,7 @@ public class FileController : IFileController
         _readLock = true;
         if (string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(_currentFilePath))
             folder = Path.GetDirectoryName(_currentFilePath);
-        
+
         if (folder is null)
             throw new Exception($"Folder was null, and no valid path to {_currentFilePath} found.");
 
@@ -32,7 +29,7 @@ public class FileController : IFileController
         var newFile = GetFileFromFolder(folder, isNewFolder);
         if (isNewFolder)
             _xNewestFile = 0;
-        
+
         if (!string.IsNullOrEmpty(newFile))
         {
             _currentFolder = folder;
@@ -65,15 +62,15 @@ public class FileController : IFileController
             return file;
 
         _readLock = true;
-        
+
         if (string.IsNullOrEmpty(_currentFilePath))
         {
             return file;
         }
-        
+
         using var fs = File.Open(_currentFilePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         var thisFileLength = fs.Length;
-        if (thisFileLength < _lastFileReadLength || file.Refresh)
+        if (thisFileLength < _lastFileReadLength || file.Refresh || _currentFilePath != _lastFilePath)
         {
             file.Refresh = true;
             _lastFileReadLength = 0;
@@ -83,7 +80,7 @@ public class FileController : IFileController
         var bytes = new byte[thisFileLength - _lastFileReadLength];
         fs.ReadExactly(bytes);
         fs.Close();
-        
+
         _lastFileReadLength = thisFileLength;
         _lastFilePath = _currentFilePath;
 
@@ -93,7 +90,7 @@ public class FileController : IFileController
         _readLock = false;
         return file;
     }
-    
+
     private string GetFileFromFolder(string folder, bool refreshCache)
     {
         if (_cachedFiles is null || refreshCache || _lastCacheUpdate.Subtract(DateTime.Now) > TimeSpan.FromMinutes(5))
@@ -102,11 +99,11 @@ public class FileController : IFileController
             _cachedFiles = di.GetFiles().OrderByDescending(f => f.CreationTime).ToArray();
             _lastCacheUpdate = DateTime.Now;
         }
-        
+
         if (_xNewestFile > _cachedFiles.Length - 1) _xNewestFile = _cachedFiles.Length - 1;
         var file = _cachedFiles[_xNewestFile];
         _currentFileName = file.Name;
-        
+
         return file.FullName;
     }
 }

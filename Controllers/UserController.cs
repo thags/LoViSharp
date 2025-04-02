@@ -38,6 +38,12 @@ public class UserController
             case ConsoleKey.RightArrow:
                 _file.IncrementXNewestFile(-1);
                 return;
+            case ConsoleKey.N:
+                _file.IncrementXNewestFile(int.MinValue);
+                return;
+            case ConsoleKey.O:
+                _file.IncrementXNewestFile(int.MaxValue);
+                return;
             default:
                 var hotkeyFolder = _config.GetPathFromHotkey(keyPress.KeyChar);
                 if (string.IsNullOrEmpty(hotkeyFolder)) return;

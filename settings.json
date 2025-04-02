@@ -1,0 +1,15 @@
+{
+  "folders":
+  [
+    {
+      "name":"test",
+      "filepath":"/Users/tyler/Documents/test/",
+      "hotkey":"t"
+    },
+    {
+      "name":"test2",
+      "filepath":"/Users/tyler/Documents/test2/",
+      "hotkey":"p"
+    }
+  ]
+}
