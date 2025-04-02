@@ -19,12 +19,21 @@ public class ViewController : IViewController
             return;
 
         var lines = file.Contents.Split("\n");
+        var linesLen = lines.Length;
         for (int i = 0; i < lines.Length; i++)
         {
-            Console.WriteLine($"{i} {lines[i]}");
+            var s = $"{CalculatedSpaces(linesLen, i)}{i}: {lines[i]}";
+            Console.WriteLine(s);
         }
 
         Console.Title = Title(file);
+    }
+
+    private static string CalculatedSpaces(int largest, int current)
+    {
+        var largestLen = largest.ToString().Length;
+        var currentLen = current.ToString().Length;
+        return new string(' ', largest.ToString().Length - current.ToString().Length);
     }
 
     private static string Title(FileDTO file)
