@@ -16,11 +16,16 @@ internal static class Program
         UserController con = new UserController(fileHandler, config, ct);
 
         Console.Clear();
+        Console.CursorVisible = false;
 
         if (args.Length > 0)
         {
-            var folder = config.GetPathFromName(args[0]);
-            fileHandler.ChangeFile(folder);
+            var input = args[0];
+            var isChar = char.TryParse(input, out var c);
+            var folder = isChar ? config.GetPathFromHotkey(c) : config.GetPathFromName(input);
+
+            if (!string.IsNullOrEmpty(folder))
+                fileHandler.ChangeFile(folder);
         }
 
         con.StartInputListenerLoop();
@@ -28,7 +33,7 @@ internal static class Program
         do
         {
             var fileUpdate = fileHandler.Read();
-            view.View(fileUpdate.Contents, fileUpdate.Refresh);
+            view.View(fileUpdate);
             await Task.Delay(TimeSpan.FromMilliseconds(5));
         } while (!ct.IsCancellationRequested);
         

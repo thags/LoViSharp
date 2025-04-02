@@ -12,41 +12,59 @@ public class FileController : IFileController
     private string? _currentFilePath;
     private string? _lastFilePath;
     private string? _currentFolder;
+    private string? _currentFileName;
     private long _lastFileReadLength = 0;
     private int _xNewestFile = 0;
     private FileInfo[]? _cachedFiles;
     private DateTime _lastCacheUpdate;
+    private bool _readLock = false;
 
     public void ChangeFile(string? folder = "")
     {
+        _readLock = true;
         if (string.IsNullOrEmpty(folder) && !string.IsNullOrEmpty(_currentFilePath))
             folder = Path.GetDirectoryName(_currentFilePath);
         
         if (folder is null)
             throw new Exception($"Folder was null, and no valid path to {_currentFilePath} found.");
+
+        var isNewFolder = _currentFolder != folder;
+        var newFile = GetFileFromFolder(folder, isNewFolder);
+        if (isNewFolder)
+            _xNewestFile = 0;
         
-        var newFile = GetFileFromFolder(folder, _currentFolder != folder);
         if (!string.IsNullOrEmpty(newFile))
         {
             _currentFolder = folder;
             _currentFilePath = newFile;
         }
+
+        _readLock = false;
     }
 
     public void IncrementXNewestFile(int x)
     {
+        _readLock = true;
         _xNewestFile += x;
         if (_xNewestFile < 0)
             _xNewestFile = 0;
         ChangeFile();
+        _readLock = false;
     }
 
     public FileDTO Read()
     {
         var file = new FileDTO()
         {
-            Refresh = _lastFilePath != _currentFilePath
+            FileName = _currentFileName,
+            Refresh = _lastFilePath != _currentFilePath,
+            XNewest = _xNewestFile
         };
+
+        if (_readLock)
+            return file;
+
+        _readLock = true;
         
         if (string.IsNullOrEmpty(_currentFilePath))
         {
@@ -59,7 +77,6 @@ public class FileController : IFileController
         {
             file.Refresh = true;
             _lastFileReadLength = 0;
-            _xNewestFile = 0;
         }
 
         fs.Seek(_lastFileReadLength, SeekOrigin.Begin);
@@ -70,8 +87,10 @@ public class FileController : IFileController
         _lastFileReadLength = thisFileLength;
         _lastFilePath = _currentFilePath;
 
+        file.XNewest = _xNewestFile;
         file.Contents = Encoding.Default.GetString(bytes);
 
+        _readLock = false;
         return file;
     }
     
@@ -86,6 +105,8 @@ public class FileController : IFileController
         
         if (_xNewestFile > _cachedFiles.Length - 1) _xNewestFile = _cachedFiles.Length - 1;
         var file = _cachedFiles[_xNewestFile];
+        _currentFileName = file.Name;
+        
         return file.FullName;
     }
 }
